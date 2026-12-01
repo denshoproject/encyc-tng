@@ -7,6 +7,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 from wagtail.search import index
 
+from encyclopedia.models import table_of_contents
 from .blocks import (
     ArticleTextBlock, HeadingBlock, QuoteBlock,
     ImageBlock, VideoBlock, DocumentBlock,
@@ -73,10 +74,7 @@ class SitePage(Page):
         }
 
     def table_of_contents(self, request):
-        """For empty table of contents template
-        templates/patterns/components/table_of_contents/table_of_contents.html
-        """
-        return []
+        return table_of_contents(self, request=request)
 
     def dump_to_jsonl(self):
         """Dump page.body StreamFields to .jsonl text
