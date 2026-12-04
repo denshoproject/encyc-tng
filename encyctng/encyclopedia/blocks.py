@@ -425,9 +425,11 @@ class DDRObjectBlockStructValue(StructValue):
         """Sometimes you get back a dict, sometimes it's a str. It's Wagtail"""
         metadata = self.get('metadata')
         if not isinstance(metadata, dict):
-            metadata = json.loads(
-                self.get('metadata').replace("'", '"')
-            )
+            text = self.get('metadata').replace("'", '"')
+            try:
+                metadata = json.loads(text)
+            except json.JSONDecodeError:
+                metadata = {}
         return metadata
 
     def modal(self):
