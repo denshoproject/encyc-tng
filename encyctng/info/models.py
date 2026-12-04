@@ -7,6 +7,7 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 from wagtail.search import index
 
+from encyclopedia.blocks import DDRObjectBlock
 from .blocks import (
     ArticleTextBlock, HeadingBlock, QuoteBlock,
     ImageBlock, VideoBlock, DocumentBlock,
@@ -36,6 +37,7 @@ class SitePage(Page):
             ('imageblock', ImageBlock()),
             ('videoblock', VideoBlock()),
             ('documentblock', DocumentBlock()),
+            ('ddrobjectblock', DDRObjectBlock()),
         ],
         blank=True,
         use_json_field=True,
@@ -60,6 +62,10 @@ class SitePage(Page):
     class Meta:
         verbose_name = "Site Article"
         verbose_name_plural = "Site Articles"
+
+    def save(self, *args, **kwargs):
+        DDRObjectBlock.update_ddrobject_embeds(self)
+        super(SitePage, self).save(*args, **kwargs)
 
     def hero(self):
         """For top-of-article components
