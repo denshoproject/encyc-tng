@@ -1028,7 +1028,12 @@ def table_of_contents(page, request):
             block.value['heading_text'] = title
             # ...unless we're in preview mode because adding extra fields
             # to HeadingBlock in preview mode causes an error
-            if request and not request.is_preview:
+            if request and hasattr(request,'is_preview') and request.is_preview:
+                # We have to do this hasattr and pass logic because
+                # SitePage.table_of_contents is not passing a proper request
+                # object(?)
+                pass
+            else:
                 block.value['marker'] = marker
                 block.value['name'] = name
             # table-of-contents dict
@@ -1037,7 +1042,10 @@ def table_of_contents(page, request):
                 'indent': (h-1) * 40,  # TODO move to encyctng.css
                 'title': title,
             }
-            if request and not request.is_preview:
+            # See above
+            if request and hasattr(request,'is_preview') and request.is_preview:
+                pass
+            else:
                 item['name'] = name
             toc.append(item)
     page._table_of_contents = toc
