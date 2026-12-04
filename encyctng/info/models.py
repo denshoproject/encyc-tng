@@ -74,7 +74,7 @@ class SitePage(Page):
         }
 
     def table_of_contents(self, request):
-        return table_of_contents(self, request=request)
+        return table_of_contents(self, request)
 
     def dump_to_jsonl(self):
         """Dump page.body StreamFields to .jsonl text
