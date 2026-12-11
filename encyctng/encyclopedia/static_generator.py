@@ -1,0 +1,90 @@
+from pathlib import Path
+import httpx2
+
+from encyclopedia import views
+from info.models import SitePage
+
+STATIC_DOMAIN = 'http://encyctng.local'
+STATIC_BASE = Path('/tmp/encyctng/static/')
+PAGE_SIZE = 30
+
+SITEPAGES = [
+    'about',
+    'history',
+    'timeline',
+    'terminology',
+]
+
+
+def homepage():
+    download_page('/')
+
+def sitepages(backoff=0):
+    #slugs = [page.slug for page in SitePage.objects.live()]
+    slugs = SITEPAGES
+    for slug in slugs:
+        slug = f"{slug}/"
+        download_page(slug)
+
+
+TOPIC_TAGS = views.tags_collections_topics([])
+TOPIC_TAGS[0]['url'] = '/articles-topic/all/'
+
+def topics(topic_tags=TOPIC_TAGS, backoff=0):
+    """
+    TODO symlink articles-topic/ -> articles-topic/all/
+    """
+    #download_page('/articles-topic/all/')
+    for topic in topic_tags:
+        url_path = topic['url']
+        download_page(url_path)
+        topic_pages(topic)
+
+def topic_pages(topic, backoff=0):
+    paginator = views._articles_topic_query(topic['id'], page_size=PAGE_SIZE)
+    for page in range(1, paginator.num_pages+1):
+        url_path = f"{topic['url']}/page{page}/".replace('//', '/')
+        download_page(url_path)
+
+
+def titles():
+    """
+    TODO symlink articles-az/ -> articles-az/all/
+    """
+    download_page('/articles-az/all/')
+    titles_pages('', backoff=0)
+    initial = '1-10'
+    titles_pages(initial, backoff=0)
+    download_page(f"/articles-az/{initial}/")
+    for initial in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+        download_page(f"/articles-az/{initial}/")
+        titles_pages(initial, backoff=0)
+
+def titles_pages(initial='', backoff=0):
+    paginator = views._articles_az_query(initial, page_size=PAGE_SIZE)
+    if not initial:
+        initial = 'all'
+    for page in range(1, paginator.num_pages+1):
+        url_path = f"/articles-az/{initial}/page{page}/"
+        download_page(url_path)
+
+
+def download_page(url_path):
+    # remove initial slash or Path will not append to STATIC_BASE
+    if url_path[0] == '/':
+        url_path = url_path[1:]
+    url = f"{STATIC_DOMAIN}/{url_path}"
+    download_path = STATIC_BASE / url_path / 'index.html'
+    download_dir = download_path.parent
+    print(f"{url=}")
+    #print(f"{download_dir=}")
+    #print(f"{download_path=}")
+    r = httpx2.get(url, follow_redirects=True)
+    #print(f"{r.status_code=}")
+    if r.status_code == 200:
+        html = r.text
+        download_dir.mkdir(parents=True, exist_ok=True)
+        with download_path.open('w') as f:
+            f.write(html)
+    else:
+        print(f"{r.status_code=}")
