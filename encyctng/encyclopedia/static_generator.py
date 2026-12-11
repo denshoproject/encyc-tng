@@ -69,14 +69,27 @@ def titles_pages(initial='', backoff=0):
         download_page(url_path)
 
 
-def download_page(url_path):
+def article_pages(limit=None):
+    if limit and isinstance(limit, int):
+        articles = views.articles_base_query()[:limit]
+    else:
+        articles = views.articles_base_query()
+    num = len(articles)
+    for n,article in enumerate(articles):
+        download_page(article.slug, num=num, n=n)
+
+
+def download_page(url_path, num=None, n=None):
     # remove initial slash or Path will not append to STATIC_BASE
     if url_path[0] == '/':
         url_path = url_path[1:]
     url = f"{STATIC_DOMAIN}/{url_path}"
     download_path = STATIC_BASE / url_path / 'index.html'
     download_dir = download_path.parent
-    print(f"{url=}")
+    if num and n:
+        print(f"{n}/{num} {url=}")
+    else:
+        print(f"{url=}")
     #print(f"{download_dir=}")
     #print(f"{download_path=}")
     r = httpx2.get(url, follow_redirects=True)
