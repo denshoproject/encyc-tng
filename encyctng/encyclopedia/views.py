@@ -125,12 +125,7 @@ def articles_topic(request, topic=None, page=1):
     page_size = int(request.GET.get('pagesize', 30))
     page_number = page
 
-    articles = articles_base_query()
-    if topic:
-        articles = Article.objects.filter(topics__id__in=[topic])
-    Article.remove_description_footnotes(articles)
-
-    paginator = Paginator(articles, page_size)
+    paginator = _articles_topic_query(topic, page_size)
     page_obj = paginator.get_page(page_number)
     page_range = page_obj.paginator.get_elided_page_range(
         page_number, on_each_side=PAGINATOR_ON_EACH_SIDE, on_ends=PAGINATOR_ON_ENDS,
@@ -151,19 +146,21 @@ def articles_topic(request, topic=None, page=1):
         'path_info': path_info,
     })
 
+def _articles_topic_query(topic, page_size):
+    articles = articles_base_query()
+    if topic == 'all':
+        topic = None
+    if topic:
+        articles = Article.objects.filter(topics__id__in=[topic])
+    Article.remove_description_footnotes(articles)
+    return Paginator(articles, page_size)
+
 @cache_page(settings.CACHE_TIMEOUT)
 def articles_az(request, initial=None, page=1):
     page_size = int(request.GET.get('pagesize', 30))
     page_number = page
 
-    articles = articles_base_query()
-    if initial and initial[0].isalpha():
-        articles = articles.filter(title_sort__istartswith=initial)
-    elif initial and initial[0].isdigit():
-        articles = articles.filter(title_sort__regex=r"^(\d)")
-    Article.remove_description_footnotes(articles)
-
-    paginator = Paginator(articles, page_size)
+    paginator = _articles_az_query(initial, page_size)
     page_obj = paginator.get_page(page_number)
     page_range = page_obj.paginator.get_elided_page_range(
         page_number, on_each_side=PAGINATOR_ON_EACH_SIDE, on_ends=PAGINATOR_ON_ENDS,
@@ -183,6 +180,17 @@ def articles_az(request, initial=None, page=1):
         'page_range_bottom': page_range_bottom,
         'path_info': path_info,
     })
+
+def _articles_az_query(initial, page_size):
+    articles = articles_base_query()
+    if initial and initial.lower() == 'all':
+        initial = None
+    if initial and initial[0].isalpha():
+        articles = articles.filter(title_sort__istartswith=initial)
+    elif initial and initial[0].isdigit():
+        articles = articles.filter(title_sort__regex=r"^(\d)")
+    Article.remove_description_footnotes(articles)
+    return Paginator(articles, page_size)
 
 @cache_page(settings.CACHE_TIMEOUT)
 def search(request):
