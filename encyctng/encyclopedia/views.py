@@ -119,13 +119,11 @@ def articles_base_query():
     return articles
 
 @cache_page(settings.CACHE_TIMEOUT)
-def articles_topic(request, topic=None):
+def articles_topic(request, topic=None, page=1):
     if topic:
         topic = topic.lower()
-        if topic == 'all':
-            topic = None
     page_size = int(request.GET.get('pagesize', 30))
-    page_number = int(request.GET.get('page', 1))
+    page_number = page
 
     articles = articles_base_query()
     if topic:
@@ -140,21 +138,23 @@ def articles_topic(request, topic=None):
     page_range_bottom = page_obj.paginator.get_elided_page_range(
         page_number, on_each_side=PAGINATOR_ON_EACH_SIDE, on_ends=PAGINATOR_ON_ENDS,
     )
+    if topic:
+        path_info = reverse('encyc-articles-topic', args=[topic])
+    else:
+        path_info = reverse('encyc-articles-topic')
     return render(request, 'patterns/pages/collections/collections.html', {
         'tabs': collections_authors_tabs(url=reverse('encyc-articles-topic')),
         'topic_tags': tags_collections_topics([topic]),
         'page_obj': page_obj,
         'page_range': page_range,
         'page_range_bottom': page_range_bottom,
+        'path_info': path_info,
     })
 
 @cache_page(settings.CACHE_TIMEOUT)
-def articles_az(request):
-    initial = request.GET.get('initial', None)
-    if initial and initial.lower() == 'all':
-        initial = None
+def articles_az(request, initial=None, page=1):
     page_size = int(request.GET.get('pagesize', 30))
-    page_number = int(request.GET.get('page', 1))
+    page_number = page
 
     articles = articles_base_query()
     if initial and initial[0].isalpha():
@@ -171,12 +171,17 @@ def articles_az(request):
     page_range_bottom = page_obj.paginator.get_elided_page_range(
         page_number, on_each_side=PAGINATOR_ON_EACH_SIDE, on_ends=PAGINATOR_ON_ENDS,
     )
+    if initial:
+        path_info = reverse('encyc-articles-az', args=[initial])
+    else:
+        path_info = reverse('encyc-articles-az')
     return render(request, 'patterns/pages/collections/collections--a-z.html', {
         'tabs': collections_authors_tabs(url=reverse('encyc-articles-az')),
         'az_tags': tags_collections_az(initial),
         'page_obj': page_obj,
         'page_range': page_range,
         'page_range_bottom': page_range_bottom,
+        'path_info': path_info,
     })
 
 @cache_page(settings.CACHE_TIMEOUT)
