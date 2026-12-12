@@ -69,17 +69,20 @@ def titles_pages(initial='', backoff=0):
         download_page(url_path)
 
 
-def article_pages(limit=None):
-    if limit and isinstance(limit, int):
-        articles = views.articles_base_query()[:limit]
-    else:
-        articles = views.articles_base_query()
+def article_pages(offset=0, limit=10_000):
+    articles = views.articles_base_query()
     num = len(articles)
+    rendered = 0
     for n,article in enumerate(articles):
+        if n < offset:
+            continue
+        if rendered > limit:
+            continue
         download_page(article.slug, num=num, n=n)
+        rendered += 1
 
 
-def download_page(url_path, num=None, n=None):
+def download_page(url_path, timeout=10.0, num=None, n=None):
     # remove initial slash or Path will not append to STATIC_BASE
     if url_path[0] == '/':
         url_path = url_path[1:]
@@ -92,7 +95,7 @@ def download_page(url_path, num=None, n=None):
         print(f"{url=}")
     #print(f"{download_dir=}")
     #print(f"{download_path=}")
-    r = httpx2.get(url, follow_redirects=True)
+    r = httpx2.get(url, follow_redirects=True, timeout=timeout)
     #print(f"{r.status_code=}")
     if r.status_code == 200:
         html = r.text
