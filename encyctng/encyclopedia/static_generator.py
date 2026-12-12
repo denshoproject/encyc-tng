@@ -88,7 +88,7 @@ def article_pages(offset=0, limit=10_000):
             continue
         download_page(article.slug, num=num, n=n)
         rendered += 1
-    print(f"{datetime.now() - start} {limit} pages")
+    print(f"{datetime.now() - start} rendered {rendered} pages")
 
 
 def download_page(url_path, timeout=10.0, num=None, n=None):
