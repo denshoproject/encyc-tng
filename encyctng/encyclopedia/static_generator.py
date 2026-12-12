@@ -1,3 +1,4 @@
+from datetime import datetime,timedelta
 from pathlib import Path
 import httpx2
 
@@ -20,11 +21,13 @@ def homepage():
     download_page('/')
 
 def sitepages(backoff=0):
+    start = datetime.now()
     #slugs = [page.slug for page in SitePage.objects.live()]
     slugs = SITEPAGES
     for slug in slugs:
         slug = f"{slug}/"
         download_page(slug)
+    print(f"{datetime.now() - start}")
 
 
 TOPIC_TAGS = views.tags_collections_topics([])
@@ -34,11 +37,13 @@ def topics(topic_tags=TOPIC_TAGS, backoff=0):
     """
     TODO symlink articles-topic/ -> articles-topic/all/
     """
+    start = datetime.now()
     #download_page('/articles-topic/all/')
     for topic in topic_tags:
         url_path = topic['url']
         download_page(url_path)
         topic_pages(topic)
+    print(f"{datetime.now() - start}")
 
 def topic_pages(topic, backoff=0):
     paginator = views._articles_topic_query(topic['id'], page_size=PAGE_SIZE)
@@ -51,6 +56,7 @@ def titles():
     """
     TODO symlink articles-az/ -> articles-az/all/
     """
+    start = datetime.now()
     download_page('/articles-az/all/')
     titles_pages('', backoff=0)
     initial = '1-10'
@@ -59,6 +65,7 @@ def titles():
     for initial in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
         download_page(f"/articles-az/{initial}/")
         titles_pages(initial, backoff=0)
+    print(f"{datetime.now() - start}")
 
 def titles_pages(initial='', backoff=0):
     paginator = views._articles_az_query(initial, page_size=PAGE_SIZE)
@@ -70,6 +77,7 @@ def titles_pages(initial='', backoff=0):
 
 
 def article_pages(offset=0, limit=10_000):
+    start = datetime.now()
     articles = views.articles_base_query()
     num = len(articles)
     rendered = 0
@@ -80,6 +88,7 @@ def article_pages(offset=0, limit=10_000):
             continue
         download_page(article.slug, num=num, n=n)
         rendered += 1
+    print(f"{datetime.now() - start} {limit} pages")
 
 
 def download_page(url_path, timeout=10.0, num=None, n=None):
