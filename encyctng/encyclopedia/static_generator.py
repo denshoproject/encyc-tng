@@ -1,5 +1,6 @@
 from datetime import datetime,timedelta
 from http import HTTPStatus
+import json
 from pathlib import Path
 
 import httpx2
@@ -119,3 +120,60 @@ def download_page(url_path, timeout=TIMEOUT, num=None, n=None):
             f.write(html)
     else:
         print(f"{r.status_code} {r.reason_phrase}")
+
+
+def api_index():
+    download_json('api/1.0/', 'api/1.0/index.json')
+
+def api_docs():
+    download_json('api/1.0/docs/', 'api/1.0/docs/index.json')
+
+def api_articles():
+    download_json('api/1.0/articles/', 'api/1.0/articles/index.json')
+
+def api_topics():
+    path = download_json('api/1.0/topics/', 'api/1.0/topics/index.json')
+    with path.open('r') as f:
+        items = json.loads(f.read())
+    for item in items:
+        url_path = item['url'].replace(STATIC_DOMAIN, '')[1:]
+        file_path = f"{url_path}.json"
+        download_json(url_path, file_path)
+
+def api_authors():
+    path = download_json('api/1.0/authors/', 'api/1.0/authors/index.json')
+    with path.open('r') as f:
+        items = json.loads(f.read())
+    for item in items:
+        url_path = item['url'].replace(STATIC_DOMAIN, '')[1:]
+        file_path = f"{url_path}.json"
+        download_json(url_path, file_path)
+
+
+def download_json(url_path, file_path, timeout=TIMEOUT, num=None, n=None):
+    """Get specified URL path from domain and save to filesystem
+    """
+    print(f"{url_path=}")
+    # remove initial slash or Path will not append to STATIC_BASE
+    if url_path[0] == '/':
+        url_path = url_path[1:]
+    url = f"{STATIC_DOMAIN}/{url_path}"
+    download_path = Path(STATIC_BASE) / file_path
+    download_dir = download_path.parent
+    #print(f"{download_dir=}")
+    #print(f"{download_path=}")
+    if num and n:
+        print(f"{n}/{num} {url=}")
+    else:
+        print(f"{url=}")
+    r = httpx2.get(url, follow_redirects=True, timeout=timeout)
+    #print(f"{r.status_code=}")
+    status = HTTPStatus(r.status_code)
+    if status.is_success or status.is_redirection:
+        html = r.text
+        download_dir.mkdir(parents=True, exist_ok=True)
+        with download_path.open('w') as f:
+            f.write(html)
+    else:
+        print(f"{r.status_code} {r.reason_phrase}")
+    return download_path
