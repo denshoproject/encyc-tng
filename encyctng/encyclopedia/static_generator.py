@@ -1,5 +1,7 @@
 from datetime import datetime,timedelta
+from http import HTTPStatus
 from pathlib import Path
+
 import httpx2
 
 from encyclopedia import views
@@ -8,6 +10,7 @@ from info.models import SitePage
 STATIC_DOMAIN = 'http://encyctng.local'
 STATIC_BASE = Path('/tmp/encyctng/static/')
 PAGE_SIZE = 30
+TIMEOUT = 10.0
 
 SITEPAGES = [
     'about',
@@ -91,7 +94,9 @@ def article_pages(offset=0, limit=10_000):
     print(f"{datetime.now() - start} rendered {rendered} pages")
 
 
-def download_page(url_path, timeout=10.0, num=None, n=None):
+def download_page(url_path, timeout=TIMEOUT, num=None, n=None):
+    """Get specified URL path from domain and save to filesystem
+    """
     # remove initial slash or Path will not append to STATIC_BASE
     if url_path[0] == '/':
         url_path = url_path[1:]
@@ -106,10 +111,11 @@ def download_page(url_path, timeout=10.0, num=None, n=None):
     #print(f"{download_path=}")
     r = httpx2.get(url, follow_redirects=True, timeout=timeout)
     #print(f"{r.status_code=}")
-    if r.status_code == 200:
+    status = HTTPStatus(r.status_code)
+    if status.is_success or status.is_redirection:
         html = r.text
         download_dir.mkdir(parents=True, exist_ok=True)
         with download_path.open('w') as f:
             f.write(html)
     else:
-        print(f"{r.status_code=}")
+        print(f"{r.status_code} {r.reason_phrase}")
